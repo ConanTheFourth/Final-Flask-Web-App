@@ -1,13 +1,22 @@
-from flask import Flask, render_template, request, jsonify, session, flash, redirect
+from flask import Flask, render_template, request, jsonify, session, flash, redirect, url_for
+import os
+# NOTE: When freezing, we set FREEZE_MODE=1 (see freeze.py). In this mode
+# we avoid session/DB-dependent content so `flask_frozen` can render pages.
+FREEZE_MODE = os.getenv('FREEZE_MODE', '').strip() in {'1', 'true', 'True', 'yes', 'on'}
+
 from flask_sqlalchemy import SQLAlchemy
-import os, csv, random
+import csv, random
 from pathlib import Path
 import json
 from datetime import datetime, timezone
 import pandas as pd
 from sqlalchemy import func
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
+
+# When generating the static clone, we must avoid relying on runtime user
+# session state and a live database.
 app.secret_key = os.getenv('SECRET_KEY', 'dev-secret-for-theme')
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev')
 app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', f'sqlite:///{os.path.abspath("instance/app.db")}')
@@ -15,7 +24,7 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
 
-from flask import session
+
 
 class Character(db.Model):
     __tablename__ = 'characters'
@@ -27,6 +36,19 @@ class Character(db.Model):
     parch = db.Column(db.Integer, default=0)
     pclass = db.Column(db.Integer, nullable=False)
     embarked = db.Column(db.String(1), nullable=False)
+
+class User(db.Model):
+    __tablename__ = 'users'
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
 
 LEADERBOARD_FILE = Path('leaderboard.json')
 
@@ -58,13 +80,116 @@ def toggle_theme():
         session['theme'] = 'light'
     return jsonify({'theme': session['theme']})
 
+
+def current_user() -> User | None:
+    uid = session.get('user_id')
+    if not uid:
+        return None
+    return db.session.get(User, uid)
+
+
+def login_required(view_func):
+    from functools import wraps
+
+    @wraps(view_func)
+    def wrapper(*args, **kwargs):
+        if not session.get('user_id'):
+            return redirect(url_for('login', next=request.path))
+        return view_func(*args, **kwargs)
+
+    return wrapper
+
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    theme = session.get('theme', 'light')
+    if request.method == 'POST':
+        username = (request.form.get('username') or '').strip()
+        password = request.form.get('password') or ''
+        confirm = request.form.get('confirm') or ''
+
+        if not username or len(username) < 3:
+            flash('Username must be at least 3 characters.', 'error')
+            return render_template('register.html', theme=theme)
+        if len(password) < 6:
+            flash('Password must be at least 6 characters.', 'error')
+            return render_template('register.html', theme=theme)
+        if password != confirm:
+            flash('Passwords do not match.', 'error')
+            return render_template('register.html', theme=theme)
+        if User.query.filter_by(username=username).first():
+            flash('Username already exists.', 'error')
+            return render_template('register.html', theme=theme)
+
+        user = User(username=username)
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+
+        session['user_id'] = user.id
+        flash('Account created successfully.', 'success')
+        return redirect(url_for('index'))
+
+    return render_template('register.html', theme=theme)
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    theme = session.get('theme', 'light')
+    if request.method == 'POST':
+        username = (request.form.get('username') or '').strip()
+        password = request.form.get('password') or ''
+
+        user = User.query.filter_by(username=username).first()
+        if not user or not user.check_password(password):
+            flash('Invalid username or password.', 'error')
+            return render_template('login.html', theme=theme)
+
+        session['user_id'] = user.id
+        session['username'] = user.username
+        flash('Logged in successfully.', 'success')
+
+        next_url = request.args.get('next') or request.form.get('next') or url_for('index')
+
+        return redirect(next_url)
+
+    next_url = request.args.get('next')
+    return render_template('login.html', theme=theme, next_url=next_url)
+
+
+@app.route('/logout')
+def logout():
+    session.pop('user_id', None)
+    # Avoid carry-over of badge unlock state when switching accounts in the same browser.
+    session.pop('explorer_unlocked_user_id', None)
+    flash('Logged out.', 'success')
+    return redirect(url_for('index'))
+
+
+
 @app.route('/')
 def index():
     theme = session.get('theme', 'light')
     return render_template('index.html', theme=theme)
 
+@app.route('/mark_explorer', methods=['POST'])
+def mark_explorer():
+    """Marks the current logged-in user as having unlocked the Explorer badge."""
+    uid = session.get('user_id')
+    if not uid:
+        return jsonify({'status': 'unauthorized'}), 401
+
+    # Store unlock state bound to the logged-in user's id, not a global boolean.
+    session['explorer_unlocked_user_id'] = uid
+    return jsonify({'status': 'ok'})
+
+
+
+
+
 @app.route('/titanic-logs')
 def titanic_logs():
+
     # load CSV
     with open('titanic.csv', newline='', encoding='utf-8') as csvfile:
         reader = csv.DictReader(csvfile)
@@ -178,12 +303,22 @@ def predict_survival():
 @app.route('/save_score', methods=['POST'])
 def save_score():
     payload = request.get_json(silent=True) or request.form
-    name = (payload.get('name') or '').strip()[:50]
+
     try:
         correct = int(payload.get('correct', 0))
         wrong = int(payload.get('wrong', 0))
     except ValueError:
         return jsonify({'error': 'invalid score values'}), 400
+
+    # Public leaderboard uses `name` as the profile key.
+    # If the user is logged in, force the score to be submitted under their username.
+    user = None
+    if session.get('user_id'):
+        user = db.session.get(User, session['user_id'])
+
+    submitted_name = (payload.get('name') or '').strip()[:50]
+    name = (user.username if user else submitted_name)[:50]
+
     if not name:
         return jsonify({'error': 'name required'}), 400
 
@@ -194,21 +329,133 @@ def save_score():
         'timestamp': datetime.now(timezone.utc).isoformat()
     }
 
+
+
+
     entries = load_leaderboard()
     entries.append(entry)
     entries.sort(key=lambda e: (-e.get('correct', 0), e.get('wrong', 0), e.get('timestamp', '')))
     save_leaderboard(entries)
     return jsonify({'status': 'ok', 'entry': entry})
 
+@app.route('/profile/<username>')
+def profile(username: str):
+    theme = session.get('theme', 'light')
+
+    if FREEZE_MODE:
+        # Deterministic placeholder.
+        username = (username or '').strip()[:50]
+        return render_template('profile.html', theme=theme, username=username, explorer_badge=False, is_admin=False, entries=[], best_correct=0, best_accuracy=0.0)
+
+
+    username = (username or '').strip()[:50]
+    is_admin = bool(username == 'ian')
+
+    cu = current_user()
+
+    explorer_badge = bool(
+        cu is not None
+        and session.get('explorer_unlocked_user_id') == cu.id
+        and username == cu.username
+    )
+
+
+
+
+    if not username:
+        return redirect(url_for('leaderboard'))
+
+    entries = [e for e in load_leaderboard() if (e.get('name') or '') == username]
+
+    # Compute leaderboard-derived best stats directly from submissions.
+    best_correct = 0
+    best_accuracy = 0.0
+
+    for e in entries:
+        correct = int(e.get('correct', 0) or 0)
+        wrong = int(e.get('wrong', 0) or 0)
+        total = correct + wrong
+
+        if correct > best_correct:
+            best_correct = correct
+
+        if total > 0:
+            acc = correct / total
+            if acc > best_accuracy:
+                best_accuracy = acc
+
+    return render_template(
+        'profile.html',
+        theme=theme,
+        username=username,
+        entries=entries,
+        best_correct=best_correct,
+        best_accuracy=best_accuracy,
+    )
+
+
+
+@app.route('/users')
+def users():
+    theme = session.get('theme', 'light')
+
+    # During freezing, avoid DB queries and render a deterministic page.
+    if FREEZE_MODE:
+        users_list = []
+        return render_template('users.html', theme=theme, users=users_list)
+
+    # Only show registered users from the database.
+    all_users = User.query.order_by(User.username.asc()).all()
+    return render_template('users.html', theme=theme, users=all_users)
+
+
+
 @app.route('/leaderboard')
 def leaderboard():
     theme = session.get('theme', 'light')
+
+    # During freezing, avoid depending on DB users.
+    if FREEZE_MODE:
+        return render_template('leaderboard.html', entries=[], theme=theme)
+
     entries = load_leaderboard()
-    return render_template('leaderboard.html', entries=entries, theme=theme)
+
+    # Enrich leaderboard entries with whether their `name` matches a registered user.
+    registered_usernames = {
+        u.username for u in User.query.with_entities(User.username).all()
+    }
+
+    enriched = []
+    for e in entries:
+        name = (e.get('name') or '').strip()[:50]
+        user_exists = name in registered_usernames
+        enriched.append({
+            **e,
+            'user_exists': user_exists,
+            'display_name': name if name else ('Unregistered user')
+        })
+
+    # For unregistered entries, display a clearer label.
+    for e in enriched:
+        if not e.get('user_exists'):
+            e['display_name'] = 'Unregistered user'
+
+    return render_template('leaderboard.html', entries=enriched, theme=theme)
+
+
 
 @app.route('/character_stats', methods=['GET', 'POST'])
+@login_required
 def character_stats():
+
     theme = session.get('theme', 'light')
+
+    if FREEZE_MODE:
+        # Deterministic placeholder so the freezer can render without DB.
+        db_stats = {'total_characters': 0, 'avg_age': 0, 'by_sex': {'M': 0, 'F': 0}, 'by_pclass': {1: {'count': 0}, 2: {'count': 0}, 3: {'count': 0}}}
+        chars_list = []
+        return render_template('character_stats.html', db_stats=db_stats, chars=chars_list, theme=theme)
+
     if request.method == 'POST':
         Character.query.delete()
         db.session.commit()
@@ -275,7 +522,9 @@ def analytics():
         return jsonify({'error': 'could not read data'}), 500
 
 @app.route('/add_character', methods=['GET', 'POST'])
+@login_required
 def add_character():
+
     theme = session.get('theme', 'light')
     if request.method == 'POST':
         name = request.form.get('name', '').strip()
@@ -400,8 +649,71 @@ def get_similar_chars(character: Character, limit: int = 5) -> list[dict]:
     ).limit(limit).all()
     return [{'id': c.id, 'name': c.name, 'age': c.age, 'sibsp': c.sibsp, 'parch': c.parch} for c in similars]
 
+@app.route('/about')
+def about():
+    return render_template('about.html')
+
+
+# -----------------
+# Comments feature
+# -----------------
+
+class Comment(db.Model):
+    __tablename__ = 'comments'
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), nullable=False, index=True)
+    text = db.Column(db.String(500), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
+
+@app.route('/comments', methods=['GET', 'POST'])
+def comments():
+    theme = session.get('theme', 'light')
+
+    if FREEZE_MODE:
+        # Render a static view with no comments during freezing.
+        return render_template('comments.html', comments=[], theme=theme)
+
+
+    if request.method == 'POST':
+        # Only logged-in users can post; template also hides the form.
+        if not session.get('user_id'):
+            return redirect(url_for('login', next=request.path))
+
+        text = (request.form.get('text') or '').strip()
+        if not text:
+            flash('Comment cannot be empty.', 'error')
+            return redirect(url_for('comments'))
+        if len(text) > 500:
+            flash('Comment is too long (max 500 characters).', 'error')
+            return redirect(url_for('comments'))
+
+        user = db.session.get(User, session['user_id'])
+        if not user:
+            flash('Session expired. Please log in again.', 'error')
+            return redirect(url_for('login', next=request.path))
+
+        comment = Comment(username=user.username, text=text)
+        db.session.add(comment)
+        db.session.commit()
+
+        flash('Comment posted successfully.', 'success')
+        return redirect(url_for('comments'))
+
+    comments_list = (
+        Comment.query.order_by(Comment.created_at.desc()).limit(100).all()
+    )
+    return render_template('comments.html', comments=comments_list, theme=theme)
+
+@app.route('/blog')
+def blog():
+    theme = session.get('theme', 'light')
+    return render_template('blog.html', theme=theme)
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
     app.run(debug=True)
+
 

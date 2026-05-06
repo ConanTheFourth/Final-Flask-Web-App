@@ -17,7 +17,8 @@
       <thead>
         <tr>
           <th>Rank</th>
-          <th>Name</th>
+          <th>User</th>
+
           <th>Correct</th>
           <th>Wrong</th>
           <th>Accuracy</th>
@@ -28,7 +29,16 @@
         {% for e in entries[:50] %}
         <tr>
           <td><strong>#{{ loop.index }}</strong></td>
-          <td><strong>{{ e.name }}</strong></td>
+          <td>
+            {% if e.user_exists %}
+              <strong><a href="{{ url_for('profile', username=e.name) }}">{{ e.display_name }}</a></strong>
+
+            {% else %}
+              <strong>{{ e.display_name }}</strong>
+            {% endif %}
+          </td>
+
+
           <td class="text-success"><strong>{{ e.correct }}</strong></td>
           <td class="text-danger">{{ e.wrong }}</td>
           <td>

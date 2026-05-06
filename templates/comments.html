@@ -1,0 +1,84 @@
+{% extends "_base.html" %}
+
+{% block title %}Comments{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 860px; margin: 0 auto;">
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+    <div>
+      <h1 class="mb-xs">Comments</h1>
+      <p class="text-muted" style="margin-top: 6px;">A simple, username-based comment wall.</p>
+    </div>
+
+    <div class="text-small text-muted" style="margin-top: 10px;">
+      Showing newest first
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}" style="margin: 14px 0 0;">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="grid" style="grid-template-columns: 1fr; gap: 14px; margin-top: 18px;">
+    <div class="card" style="padding: 16px; background: transparent; border: 1px solid rgba(255,255,255,0.12);">
+      <h2 class="mb-sm" style="font-size: 1.05rem;">Latest comments</h2>
+
+      <div style="margin-top: 10px;">
+        {% if comments and comments|length > 0 %}
+          <div class="comment-list" style="display:flex; flex-direction:column; gap: 12px;">
+            {% for c in comments %}
+              <div class="comment" style="padding: 12px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.10); background: rgba(0,0,0,0.02);">
+                <div class="text-small text-muted" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-weight:700;">{{ c.username }}</span>
+                    <span style="opacity:0.6;">•</span>
+                    <span>{{ c.created_at }}</span>
+                  </div>
+                </div>
+
+                <div style="margin-top: 8px; white-space: pre-wrap; word-break: break-word; line-height: 1.35;">
+                  {{ c.text }}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center" style="padding: 16px 0;">
+            <p class="text-muted" style="margin:0;">No comments yet. Be the first!</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card" style="padding: 16px; background: transparent; border: 1px solid rgba(255,255,255,0.12);">
+      {% if session.get('user_id') %}
+        <h2 class="mb-sm" style="font-size: 1.05rem;">Post a comment</h2>
+        <form method="post" action="{{ url_for('comments') }}" style="margin-top: 10px;">
+          <div class="form-group">
+            <label for="text">Comment</label>
+            <textarea id="text" name="text" rows="4" required maxlength="500" placeholder="Write something friendly..." style="width: 100%; resize: vertical;"></textarea>
+          </div>
+
+          <div class="actions text-center mt-md" style="display:flex; justify-content:flex-start; gap: 12px; flex-wrap:wrap;">
+            <button class="btn btn-primary" type="submit">Submit</button>
+            <span class="text-small text-muted" style="align-self:center;">Posting as <strong>{{ session.get('username', '') }}</strong></span>
+
+          </div>
+        </form>
+        <p class="text-muted text-small mt-md" style="margin-bottom:0;">Max 500 characters.</p>
+      {% else %}
+        <h2 class="mb-sm" style="font-size: 1.05rem;">Login to post</h2>
+        <p class="text-muted" style="margin-top: 8px;">You can view comments, but only logged-in users can post.</p>
+        <div class="actions text-center mt-md">
+          <a class="btn btn-primary" href="{{ url_for('login', next=request.path) }}">Login</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+

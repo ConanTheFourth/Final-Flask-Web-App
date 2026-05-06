@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/static/style.css">
+  <title>Register</title>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>
+        <a href="/">Titanic Explorer</a>
+      </h1>
+      <div class="header-actions">
+        <nav class="nav">
+          
+          <a class="btn btn-primary" href="/titanic-logs">View Logs</a>
+          <a class="btn btn-primary" href="/predict_survival">Predict Survival</a>
+          <a class="btn btn-primary" href="/leaderboard">Leaderboard</a>
+          <a class="btn btn-primary" href="/users">Users</a>
+          <a class="btn btn-primary" href="/add_character">Add Character</a>
+
+          <a class="btn btn-primary" href="/character_stats">Stats</a>
+          <a class="btn btn-primary" href="/about">About</a>
+          <a class="btn btn-primary" href="/comments">Comments</a>
+          <a class="btn btn-primary" href="/blog">ian's Blog</a>
+          
+        </nav>
+
+        <div class="auth">
+          
+            <a class="btn btn-secondary" href="/login">Login</a>
+            <a class="btn btn-secondary" href="/register">Register</a>
+          
+        </div>
+
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">☀️</button>
+      </div>
+    </header>
+
+    <main>
+      
+<div class="card" style="max-width: 520px; margin: 0 auto;">
+  <h1>Create Account</h1>
+
+  
+    
+  
+
+
+  <form method="post" action="/register">
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" minlength="3" required>
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" minlength="6" required>
+    </div>
+
+    <div class="form-group">
+      <label for="confirm">Confirm Password</label>
+      <input id="confirm" name="confirm" type="password" minlength="6" required>
+    </div>
+
+    <div class="actions text-center mt-md">
+      <button class="btn btn-primary" type="submit">Register</button>
+      <a class="btn btn-secondary" href="/login">Back to login</a>
+    </div>
+  </form>
+</div>
+
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const toggle = document.getElementById('theme-toggle');
+      const body = document.body;
+      
+      // Set initial state
+      if (body.classList.contains('dark')) {
+        toggle.textContent = '☀️';
+      } else {
+        toggle.textContent = '🌙';
+      }
+      
+      toggle.addEventListener('click', async () => {
+        const newTheme = body.classList.contains('dark') ? 'light' : 'dark';
+        
+        // Update UI immediately
+        body.classList.toggle('dark');
+        toggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        
+        // Persist via API
+        try {
+          await fetch('/toggle_theme', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+          });
+        } catch (e) {
+          console.error('Theme toggle failed:', e);
+        }
+      });
+    });
+  </script>
+  
+</body>
+</html>

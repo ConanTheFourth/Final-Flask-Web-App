@@ -106,7 +106,11 @@
     <li><a href="{{ url_for('titanic_logs') }}">Open full Titanic logs. You can view all passengers in the database here without any filters, or apply whatever filters you like.</a></li>
     <li><a href="{{ url_for('predict_survival') }}">Play: predict survival for random passengers.</a></li>
     <li><a href="{{ url_for('leaderboard') }}">View the leaderboard of top predictors.</a></li>
-    <li><a href="{{ url_for('add_character') }}">Add a new character to the database and see their survival chances (WIP).</a></li>
+    <li><a href="{{ url_for('add_character') }}">Add a new character to the database and see their survival chances. Must be logged in.</a></li>
+    <li><a href="{{ url_for('character_stats') }}">View stats for all characters you've added so far. Must be logged in.</a></li>
+    <li><a href="{{ url_for('about') }}">About this project.</a></li>
+    <li><a href="{{ url_for('comments') }}">View and post comments about the project. Must be logged in.</a></li>
+    <li><a href="{{ url_for('blog') }}">View ian (the creator)'s blog (WIP).</a></li>
   </ul>
 </div>
 {% endblock %}

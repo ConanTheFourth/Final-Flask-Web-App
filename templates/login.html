@@ -1,0 +1,40 @@
+{% extends "_base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 520px; margin: 0 auto;">
+  <h1>Login</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+
+  <form method="post" action="{{ url_for('login') }}{% if next_url %}?next={{ next_url }}{% endif %}">
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required>
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required>
+    </div>
+
+    {% if next_url %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+    {% endif %}
+
+    <div class="actions text-center mt-md">
+      <button class="btn btn-primary" type="submit">Login</button>
+      <a class="btn btn-secondary" href="{{ url_for('register') }}">Create account</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

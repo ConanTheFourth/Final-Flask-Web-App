@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/static/style.css">
+  <title>Titanic Main</title>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>
+        <a href="/">Titanic Explorer</a>
+      </h1>
+      <div class="header-actions">
+        <nav class="nav">
+          
+          <a class="btn btn-primary" href="/titanic-logs">View Logs</a>
+          <a class="btn btn-primary" href="/predict_survival">Predict Survival</a>
+          <a class="btn btn-primary" href="/leaderboard">Leaderboard</a>
+          <a class="btn btn-primary" href="/users">Users</a>
+          <a class="btn btn-primary" href="/add_character">Add Character</a>
+
+          <a class="btn btn-primary" href="/character_stats">Stats</a>
+          <a class="btn btn-primary" href="/about">About</a>
+          <a class="btn btn-primary" href="/comments">Comments</a>
+          <a class="btn btn-primary" href="/blog">ian's Blog</a>
+          
+        </nav>
+
+        <div class="auth">
+          
+            <a class="btn btn-secondary" href="/login">Login</a>
+            <a class="btn btn-secondary" href="/register">Register</a>
+          
+        </div>
+
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">☀️</button>
+      </div>
+    </header>
+
+    <main>
+      
+<div class="card">
+  <h2>Quick Filters</h2>
+  <form action="/titanic-logs" method="get">
+    <div class="row">
+      <div class="col">
+        <div class="form-group">
+          <label for="name_contains">Name contains</label>
+          <input id="name_contains" name="name_contains" type="search" value="">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="sex">Sex</label>
+          <select id="sex" name="sex">
+            <option value="" selected>Any</option>
+            <option value="male" >Male</option>
+            <option value="female" >Female</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="pclass">Class</label>
+          <select id="pclass" name="pclass">
+            <option value="" selected>Any</option>
+            <option value="1" >1</option>
+            <option value="2" >2</option>
+            <option value="3" >3</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="survived">Survived</label>
+          <select id="survived" name="survived">
+            <option value="" selected>Any</option>
+            <option value="1" >Survived</option>
+            <option value="0" >Died</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="embarked">Embarked</label>
+          <select id="embarked" name="embarked">
+            <option value="" selected>Any</option>
+            <option value="S" >S</option>
+            <option value="C" >C</option>
+            <option value="Q" >Q</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="min_age">Min age</label>
+          <input id="min_age" name="min_age" type="number" step="any" value="">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="max_age">Max age</label>
+          <input id="max_age" name="max_age" type="number" step="any" value="">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="min_fare">Min fare</label>
+          <input id="min_fare" name="min_fare" type="number" step="any" value="">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="max_fare">Max fare</label>
+          <input id="max_fare" name="max_fare" type="number" step="any" value="">
+        </div>
+      </div>
+    </div>
+
+    <div class="actions text-center mt-md">
+      <button type="submit" class="btn btn-primary">Apply filters</button>
+      <a class="btn btn-secondary" href="/titanic-logs">Clear & view all</a>
+    </div>
+
+    <div class="text-muted text-small text-center mt-md">
+      Tip: after results load you can click table headers to sort (click again to toggle ascending/descending).
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2 class="text-center">Quick Links</h2>
+  <ul class="text-muted">
+    <li><a href="/titanic-logs">Open full Titanic logs. You can view all passengers in the database here without any filters, or apply whatever filters you like.</a></li>
+    <li><a href="/predict_survival">Play: predict survival for random passengers.</a></li>
+    <li><a href="/leaderboard">View the leaderboard of top predictors.</a></li>
+    <li><a href="/add_character">Add a new character to the database and see their survival chances. Must be logged in.</a></li>
+    <li><a href="/character_stats">View stats for all characters you've added so far. Must be logged in.</a></li>
+    <li><a href="/about">About this project.</a></li>
+    <li><a href="/comments">View and post comments about the project. Must be logged in.</a></li>
+    <li><a href="/blog">View ian (the creator)'s blog (WIP).</a></li>
+  </ul>
+</div>
+
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const toggle = document.getElementById('theme-toggle');
+      const body = document.body;
+      
+      // Set initial state
+      if (body.classList.contains('dark')) {
+        toggle.textContent = '☀️';
+      } else {
+        toggle.textContent = '🌙';
+      }
+      
+      toggle.addEventListener('click', async () => {
+        const newTheme = body.classList.contains('dark') ? 'light' : 'dark';
+        
+        // Update UI immediately
+        body.classList.toggle('dark');
+        toggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        
+        // Persist via API
+        try {
+          await fetch('/toggle_theme', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+          });
+        } catch (e) {
+          console.error('Theme toggle failed:', e);
+        }
+      });
+    });
+  </script>
+  
+</body>
+</html>

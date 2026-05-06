@@ -1,0 +1,62 @@
+{% extends "_base.html" %}
+
+
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Users</h1>
+
+  <div class="text-center mb-lg">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary me-sm">Home</a>
+
+    <a href="{{ url_for('leaderboard') }}" class="btn btn-primary">Leaderboard</a>
+  </div>
+
+  {% if users %}
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Username</th>
+          <th>Profile</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>#{{ loop.index }}</strong></td>
+            <td>
+              <strong>{{ u.username }}</strong>
+              {% if u.username == 'ian' %}
+                <span class="badge badge-admin ms-sm">
+                  🛡️ Admin
+                </span>
+              {% endif %}
+              {% if session.get('user_id') and session.get('explorer_unlocked') and u.username == session.get('username') %}
+
+                <span class="badge badge-explorer ms-sm">
+                  🧭 Explorer
+                </span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{{ url_for('profile', username=u.username) }}" class="btn btn-secondary">View profile</a>
+            </td>
+          </tr>
+        {% endfor %}
+
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="text-center py-lg">
+      <h2 class="text-muted">No registered users</h2>
+      <p>Register to start saving scores to the leaderboard.</p>
+      <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Register</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+

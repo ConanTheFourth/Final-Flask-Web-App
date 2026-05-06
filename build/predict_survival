@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/static/style.css">
+  <title>Predict Titanic Survival</title>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>
+        <a href="/">Titanic Explorer</a>
+      </h1>
+      <div class="header-actions">
+        <nav class="nav">
+          
+          <a class="btn btn-primary" href="/titanic-logs">View Logs</a>
+          <a class="btn btn-primary" href="/predict_survival">Predict Survival</a>
+          <a class="btn btn-primary" href="/leaderboard">Leaderboard</a>
+          <a class="btn btn-primary" href="/users">Users</a>
+          <a class="btn btn-primary" href="/add_character">Add Character</a>
+
+          <a class="btn btn-primary" href="/character_stats">Stats</a>
+          <a class="btn btn-primary" href="/about">About</a>
+          <a class="btn btn-primary" href="/comments">Comments</a>
+          <a class="btn btn-primary" href="/blog">ian's Blog</a>
+          
+        </nav>
+
+        <div class="auth">
+          
+            <a class="btn btn-secondary" href="/login">Login</a>
+            <a class="btn btn-secondary" href="/register">Register</a>
+          
+        </div>
+
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">☀️</button>
+      </div>
+    </header>
+
+    <main>
+      
+<div class="card">
+  <div id="loading">Loading person…</div>
+
+  <div id="person" style="display:none;">
+    <div class="row small" id="fields">
+      <!-- fields injected by JS -->
+    </div>
+
+    <div class="controls">
+      <button id="btn-survived" class="btn btn-success">Predict: Survived</button>
+      <button id="btn-died" class="btn btn-danger">Predict: Died</button>
+      <button id="btn-next" class="btn btn-secondary" style="display:none;">Next person</button>
+      <a href="/" class="btn btn-secondary">← Back</a>
+    </div>
+
+    <div id="result" class="result"></div>
+
+    <div class="scoreboard">
+      <div>Correct: <strong id="score-correct">0</strong></div>
+      <div>Wrong: <strong id="score-wrong">0</strong></div>
+      <button id="btn-reset" class="btn btn-secondary">Reset</button>
+      <a class="btn btn-primary" href="/leaderboard">View Leaderboard</a>
+    </div>
+
+    <div class="text-center mt-md">
+      <button id="btn-hints" class="btn btn-info">Hints & Analytics</button>
+    </div>
+    <div id="hints" style="display:none;"></div>
+
+    <div class="save-form mt-md">
+      <label for="moniker" class="text-small">Save score as:</label>
+      <input id="moniker" placeholder="Your name" type="text" maxlength="50" class="form-group">
+      <button id="btn-save" class="btn btn-success">Save Score</button>
+      <span id="save-msg" class="text-small text-muted"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('btn-hints').addEventListener('click', () => {
+    const hintsEl = document.getElementById('hints');
+    if (hintsEl.style.display === 'none') {
+      hintsEl.style.display = '';
+      hintsEl.innerHTML = `
+        <div class="card">
+          <h3>Hints & Analytics</h3>
+          <ul>
+            <li><strong>Sex:</strong> Female passengers had a much higher survival rate than male passengers. (81% vs 18%)</li>
+            <li><strong>Pclass:</strong> 1st class passengers (both male and female) had a much higher survival rate than 2nd and 3rd class passengers. (96% vs 24% vs 13%)</li>
+            <li><strong>Age:</strong> Younger passengers had a higher survival rate than older passengers. (63% vs 29%)</li>
+            <li><strong>Siblings and Spouse:</strong> Passengers with siblings or spouses had a higher survival rate than those without. (40% vs 20%)</li>
+            <li><strong>Parents and Children:</strong> Passengers with parents or children had a higher survival rate than those without. (63% vs 29%)</li>
+            <li><strong>Fare:</strong> Passengers who paid higher fares had a higher survival rate than those who paid lower fares. (63% vs 29%)</li>
+            <li><strong>Cabin:</strong> Passengers with known cabin numbers had a higher survival rate than those without. (63% vs 31%)</li>
+            <li><strong>Ticket:</strong> Passengers with known tickets had a higher survival rate than those without. (63% vs 29%)</li>
+            <li><strong>PassengerId:</strong> Passengers with lower PassengerId (which roughly corresponds to earlier booking) had a higher survival rate than those with higher PassengerId. (63% vs 29%)</li>
+            <li><strong>Large Families:</strong> Passengers with more than 4 siblings/spouses or more than 4 parents/children had a drastically lower survival rate compared to those who did not. (5% vs 63%)</li>
+            <li><strong>Embarked:</strong> Passengers who embarked from Southampton had a much higher survival rate than those who embarked from Cherbourg or Queenstown. (63% vs 29% vs 20%)</li>
+          </ul>
+        </div>
+      `;
+    } else {
+      hintsEl.style.display = 'none';
+    }
+  });
+</script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const fieldsOrder = [
+      'PassengerId',
+      'Name',
+      'Sex',
+      'Pclass',
+      'Age',
+      'Siblings and Spouse',
+      'Parents and Children',
+      'Ticket',
+      'Fare',
+      'Cabin',
+      'Embarked'
+    ];
+
+    let current = null;
+    let correctCount = 0;
+    let wrongCount = 0;
+
+    const elLoading = document.getElementById('loading');
+    const elPerson = document.getElementById('person');
+    const elFields = document.getElementById('fields');
+    const elResult = document.getElementById('result');
+    const btnSurvived = document.getElementById('btn-survived');
+    const btnDied = document.getElementById('btn-died');
+    const btnNext = document.getElementById('btn-next');
+    const btnReset = document.getElementById('btn-reset');
+    const elCorrect = document.getElementById('score-correct');
+    const elWrong = document.getElementById('score-wrong');
+    const elMoniker = document.getElementById('moniker');
+    const btnSave = document.getElementById('btn-save');
+    const elSaveMsg = document.getElementById('save-msg');
+
+    async function fetchPerson() {
+      elLoading.style.display = '';
+      elPerson.style.display = 'none';
+      elResult.textContent = '';
+      btnNext.style.display = 'none';
+      elSaveMsg.textContent = '';
+      try {
+        const res = await fetch('/random_passenger');
+        if (!res.ok) throw new Error('Failed to load');
+        const data = await res.json();
+        current = data;
+        showPerson(data);
+      } catch (err) {
+        elLoading.textContent = 'Error loading person.';
+        console.error(err);
+      }
+    }
+
+    function showPerson(data) {
+      elFields.innerHTML = '';
+      for (const key of fieldsOrder) {
+        const raw = data[key];
+        const val = (raw === undefined || raw === null || String(raw).trim() === '') ? 'Unknown' : raw;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'col field';
+        const label = document.createElement('label');
+        label.className = 'text-small text-muted';
+        label.textContent = key + ':';
+        const value = document.createElement('div');
+        value.textContent = val;
+        wrapper.appendChild(label);
+        wrapper.appendChild(value);
+        elFields.appendChild(wrapper);
+      }
+      elLoading.style.display = 'none';
+      elPerson.style.display = '';
+      btnSurvived.disabled = false;
+      btnDied.disabled = false;
+      elResult.className = 'result';
+    }
+
+    function updateScoreUI() {
+      elCorrect.textContent = correctCount;
+      elWrong.textContent = wrongCount;
+    }
+
+    function checkPrediction(guessSurvived) {
+      if (!current) return;
+      const actual = String(current['Survived'] ?? '').trim();
+      const guessed = guessSurvived ? '1' : '0';
+      if (actual === guessed) {
+        elResult.textContent = '✅ Correct — your prediction was right.';
+        elResult.className = 'result correct';
+        correctCount += 1;
+      } else {
+        elResult.textContent = '❌ Incorrect. Actual: ' + (actual === '1' ? 'Survived' : 'Died');
+        elResult.className = 'result wrong';
+        wrongCount += 1;
+      }
+      updateScoreUI();
+      btnSurvived.disabled = true;
+      btnDied.disabled = true;
+      btnNext.style.display = '';
+    }
+
+    btnSurvived.addEventListener('click', () => checkPrediction(true));
+    btnDied.addEventListener('click', () => checkPrediction(false));
+    btnNext.addEventListener('click', fetchPerson);
+
+    btnReset.addEventListener('click', () => {
+      correctCount = 0;
+      wrongCount = 0;
+      updateScoreUI();
+      elSaveMsg.textContent = '';
+    });
+
+    btnSave.addEventListener('click', async () => {
+      const name = (elMoniker.value || '').trim();
+      if (!name) {
+        elSaveMsg.textContent = 'Enter a name first.';
+        elSaveMsg.className = 'text-small text-danger';
+        return;
+      }
+      try {
+        const res = await fetch('/save_score', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ name: name, correct: correctCount, wrong: wrongCount })
+        });
+        const j = await res.json();
+        if (!res.ok) {
+          elSaveMsg.textContent = j.error || 'Save failed';
+          elSaveMsg.className = 'text-small text-danger';
+        } else {
+          elSaveMsg.textContent = '✅ Saved!';
+          elSaveMsg.className = 'text-small text-success';
+        }
+      } catch (err) {
+        elSaveMsg.textContent = 'Save failed';
+        elSaveMsg.className = 'text-small text-danger';
+        console.error(err);
+      }
+    });
+
+    fetchPerson();
+  });
+</script>
+
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const toggle = document.getElementById('theme-toggle');
+      const body = document.body;
+      
+      // Set initial state
+      if (body.classList.contains('dark')) {
+        toggle.textContent = '☀️';
+      } else {
+        toggle.textContent = '🌙';
+      }
+      
+      toggle.addEventListener('click', async () => {
+        const newTheme = body.classList.contains('dark') ? 'light' : 'dark';
+        
+        // Update UI immediately
+        body.classList.toggle('dark');
+        toggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        
+        // Persist via API
+        try {
+          await fetch('/toggle_theme', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+          });
+        } catch (e) {
+          console.error('Theme toggle failed:', e);
+        }
+      });
+    });
+  </script>
+  
+</body>
+</html>

@@ -18,10 +18,25 @@
           <a class="btn btn-primary" href="{{ url_for('titanic_logs') }}">View Logs</a>
           <a class="btn btn-primary" href="{{ url_for('predict_survival') }}">Predict Survival</a>
           <a class="btn btn-primary" href="{{ url_for('leaderboard') }}">Leaderboard</a>
+          <a class="btn btn-primary" href="{{ url_for('users') }}">Users</a>
           <a class="btn btn-primary" href="{{ url_for('add_character') }}">Add Character</a>
+
           <a class="btn btn-primary" href="{{ url_for('character_stats') }}">Stats</a>
+          <a class="btn btn-primary" href="{{ url_for('about') }}">About</a>
+          <a class="btn btn-primary" href="{{url_for('comments') }}">Comments</a>
+          <a class="btn btn-primary" href="{{url_for('blog') }}">ian's Blog</a>
           {% endblock %}
         </nav>
+
+        <div class="auth">
+          {% if session.get('user_id') %}
+            <a class="btn btn-secondary" href="{{ url_for('logout') }}">Logout</a>
+          {% else %}
+            <a class="btn btn-secondary" href="{{ url_for('login') }}">Login</a>
+            <a class="btn btn-secondary" href="{{ url_for('register') }}">Register</a>
+          {% endif %}
+        </div>
+
         <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">☀️</button>
       </div>
     </header>

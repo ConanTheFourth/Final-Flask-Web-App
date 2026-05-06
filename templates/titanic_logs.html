@@ -67,5 +67,47 @@
   <div class="text-center mt-lg">
     <a href="{{ url_for('index') }}" class="btn btn-secondary">← Back to Dashboard</a>
   </div>
+
+  {# Explorer secret (no filters applied) + only after user scrolls to bottom. #}
+  {% if session.get('user_id') and (not filters or filters|length == 0) %}
+    <div id="titanic-logs-bottom" aria-hidden="true"></div>
+    <script>
+      (function () {
+        try {
+          const el = document.getElementById('titanic-logs-bottom');
+          if (!el) return;
+
+          let once = false;
+          const obs = new IntersectionObserver((entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting && !once) {
+                once = true;
+                // Mark explorer for the current logged-in user.
+                fetch('{{ url_for("mark_explorer") }}', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({})
+                })
+                  .catch(() => {});
+              }
+            }
+          }, { root: null, threshold: 0.1 });
+
+          obs.observe(el);
+        } catch (e) {
+          // ignore
+        }
+      })();
+    </script>
+  {% endif %}
+
+  {# “Looks like you found what I hid down here...” button (only if explorer unlocked). #}
+  {% if session.get('user_id') and session.get('explorer_unlocked_user_id') == session.get('user_id') and (not filters or filters|length == 0) %}
+    <div class="text-center mt-lg">
+      <a href="{{ url_for('profile', username=session.get('username')) }}" class="btn btn-success" style="text-decoration:none;">
+        Looks like you found what I hid down here... 🧭
+      </a>
+    </div>
+  {% endif %}
 </div>
 {% endblock %}
