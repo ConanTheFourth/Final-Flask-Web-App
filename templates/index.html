@@ -1,0 +1,112 @@
+{% extends "_base.html" %}
+
+{% block title %}Titanic Main{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>Quick Filters</h2>
+  <form action="{{ url_for('titanic_logs') }}" method="get">
+    <div class="row">
+      <div class="col">
+        <div class="form-group">
+          <label for="name_contains">Name contains</label>
+          <input id="name_contains" name="name_contains" type="search" value="{{ request.args.get('name_contains','') }}">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="sex">Sex</label>
+          <select id="sex" name="sex">
+            <option value="" {% if request.args.get('sex','') == '' %}selected{% endif %}>Any</option>
+            <option value="male" {% if request.args.get('sex','') == 'male' %}selected{% endif %}>Male</option>
+            <option value="female" {% if request.args.get('sex','') == 'female' %}selected{% endif %}>Female</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="pclass">Class</label>
+          <select id="pclass" name="pclass">
+            <option value="" {% if request.args.get('pclass','') == '' %}selected{% endif %}>Any</option>
+            <option value="1" {% if request.args.get('pclass','') == '1' %}selected{% endif %}>1</option>
+            <option value="2" {% if request.args.get('pclass','') == '2' %}selected{% endif %}>2</option>
+            <option value="3" {% if request.args.get('pclass','') == '3' %}selected{% endif %}>3</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="survived">Survived</label>
+          <select id="survived" name="survived">
+            <option value="" {% if request.args.get('survived','') == '' %}selected{% endif %}>Any</option>
+            <option value="1" {% if request.args.get('survived','') == '1' %}selected{% endif %}>Survived</option>
+            <option value="0" {% if request.args.get('survived','') == '0' %}selected{% endif %}>Died</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="embarked">Embarked</label>
+          <select id="embarked" name="embarked">
+            <option value="" {% if request.args.get('embarked','') == '' %}selected{% endif %}>Any</option>
+            <option value="S" {% if request.args.get('embarked','') == 'S' %}selected{% endif %}>S</option>
+            <option value="C" {% if request.args.get('embarked','') == 'C' %}selected{% endif %}>C</option>
+            <option value="Q" {% if request.args.get('embarked','') == 'Q' %}selected{% endif %}>Q</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="min_age">Min age</label>
+          <input id="min_age" name="min_age" type="number" step="any" value="{{ request.args.get('min_age','') }}">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="max_age">Max age</label>
+          <input id="max_age" name="max_age" type="number" step="any" value="{{ request.args.get('max_age','') }}">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="min_fare">Min fare</label>
+          <input id="min_fare" name="min_fare" type="number" step="any" value="{{ request.args.get('min_fare','') }}">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="form-group">
+          <label for="max_fare">Max fare</label>
+          <input id="max_fare" name="max_fare" type="number" step="any" value="{{ request.args.get('max_fare','') }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="actions text-center mt-md">
+      <button type="submit" class="btn btn-primary">Apply filters</button>
+      <a class="btn btn-secondary" href="{{ url_for('titanic_logs') }}">Clear & view all</a>
+    </div>
+
+    <div class="text-muted text-small text-center mt-md">
+      Tip: after results load you can click table headers to sort (click again to toggle ascending/descending).
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2 class="text-center">Quick Links</h2>
+  <ul class="text-muted">
+    <li><a href="{{ url_for('titanic_logs') }}">Open full Titanic logs. You can view all passengers in the database here without any filters, or apply whatever filters you like.</a></li>
+    <li><a href="{{ url_for('predict_survival') }}">Play: predict survival for random passengers.</a></li>
+    <li><a href="{{ url_for('leaderboard') }}">View the leaderboard of top predictors.</a></li>
+    <li><a href="{{ url_for('add_character') }}">Add a new character to the database and see their survival chances (WIP).</a></li>
+  </ul>
+</div>
+{% endblock %}

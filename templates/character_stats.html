@@ -1,0 +1,99 @@
+{% extends "_base.html" %}
+
+{% block title %}Character Stats{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Recent Characters</h1>
+  
+  {% if db_stats %}
+  <div class="card mb-md">
+    <h2>Database Stats</h2>
+    <p><strong>Total:</strong> {{ db_stats.total_characters }} | <strong>Avg Age:</strong> {{ db_stats.avg_age }}</p>
+    <p><strong>Male:</strong> {{ db_stats.by_sex.M }} | <strong>Female:</strong> {{ db_stats.by_sex.F }}</p>
+    <p><strong>By Class:</strong> 1st: {{ db_stats.by_pclass.1.count }} | 2nd: {{ db_stats.by_pclass.2.count }} | 3rd: {{ db_stats.by_pclass.3.count }}</p>
+  </div>
+  {% endif %}
+
+  {% if chars %}
+  <div class="text-center mb-lg">
+    <form method="POST" action="{{ url_for('character_stats') }}" style="display: inline;" onsubmit="return confirm('Clear ALL fictional characters? This action cannot be undone!')">
+      <button type="submit" class="btn btn-danger btn-lg" name="clear_db">🗑️ Clear All Characters Database</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if chars %}
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Sex</th>
+        <th>Pclass</th>
+        <th>Survival %</th>
+        <th>SibSp</th>
+        <th>Parch</th>
+        <th>Embarked</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for char in chars %}
+      <tr>
+        <td>{{ char.id }}</td>
+        <td>{{ char.name }}</td>
+        <td>{{ char.age }}</td>
+        <td>{{ char.sex }}</td>
+        <td>{{ char.pclass }}</td>
+        <td><strong>{{ "%.1f"|format(char.chances.survival_rate * 100) }}%</strong> ({{ char.chances.matches_count }} matches)</td>
+        <td>{{ char.sibsp }}</td>
+        <td>{{ char.parch }}</td>
+        <td>{{ char.embarked }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="text-center py-lg text-muted">
+    <h3>No characters in database</h3>
+    <p><a href="{{ url_for('add_character') }}" class="btn btn-primary">Add first character →</a></p>
+  </div>
+  {% endif %}
+
+  <div class="text-center mt-lg">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary me-md">← Home</a>
+    <a href="{{ url_for('add_character') }}" class="btn btn-primary">→ Add Character</a>
+  </div>
+</div>
+
+<div class="card mt-lg">
+  <h2 class="text-center mb-md">🔬 How Survival Prediction Works</h2>
+  <div class="row">
+    <div class="col">
+      <h3>Step 1: Multi-feature Matching</h3>
+      <ul>
+        <li><strong>Exact:</strong> Sex + Pclass + Embarked</li>
+        <li><strong>Near:</strong> Age (±10y) + SibSp (±1) + Parch (±1)</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3>Step 2: Statistics</h3>
+      <p><strong>% = average(Survived)</strong> across matches</p>
+      <p>Example: 42% (25 matches) = 25 similar people survived 42% of time</p>
+    </div>
+  </div>
+  <div class="row mt-md">
+    <div class="col">
+      <h3>Titanic Survival Insights:</h3>
+      <ul>
+        <li>Pclass 1 Women: ~96%</li>
+        <li>Pclass 3 Men: ~13%</li>
+        <li>Children priority</li>
+        <li>Large families struggle</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

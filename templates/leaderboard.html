@@ -1,0 +1,61 @@
+{% extends "_base.html" %}
+
+{% block title %}Leaderboard{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Leaderboard</h1>
+  
+  <div class="text-center mb-lg">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary me-sm">← Home</a>
+    <a href="{{ url_for('predict_survival') }}" class="btn btn-primary">Play Again</a>
+  </div>
+
+  {% if entries %}
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Name</th>
+          <th>Correct</th>
+          <th>Wrong</th>
+          <th>Accuracy</th>
+          <th>Timestamp (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries[:50] %}
+        <tr>
+          <td><strong>#{{ loop.index }}</strong></td>
+          <td><strong>{{ e.name }}</strong></td>
+          <td class="text-success"><strong>{{ e.correct }}</strong></td>
+          <td class="text-danger">{{ e.wrong }}</td>
+          <td>
+            {% set total = e.correct + e.wrong %}
+            {% if total > 0 %}
+              <span class="badge bg-{{ 'success' if (e.correct/total) > 0.6 else 'warning' if (e.correct/total) > 0.4 else 'danger' }}">
+                {{ "%.1f"|format((e.correct/total)*100) }}%
+              </span>
+            {% else %}
+              0%
+            {% endif %}
+          </td>
+          <td class="text-small text-muted">{{ e.timestamp[:10] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if entries|length > 50 %}
+  <p class="text-muted text-center mt-md">Showing top 50. {{ entries|length }} total entries.</p>
+  {% endif %}
+  {% else %}
+  <div class="text-center py-lg">
+    <h2 class="text-muted">No scores yet</h2>
+    <p>Be the first to play and save your score!</p>
+    <a href="{{ url_for('predict_survival') }}" class="btn btn-primary btn-lg">Start Predicting →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

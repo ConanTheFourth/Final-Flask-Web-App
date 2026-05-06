@@ -1,0 +1,135 @@
+{% extends "_base.html" %}
+
+{% block title %}Add Character{% endblock %}
+
+{% block content %}
+<div class="card max-w-md mx-auto">
+  <h1>Add Titanic Character</h1>
+
+  {% if error %}
+  <div class="flash error">{{ error }}</div>
+  {% endif %}
+
+  {% if success %}
+  <div class="flash success">{{ success }}</div>
+  {% if chances %}
+  <div class="chances text-center mb-lg">
+    <h2>🎯 Survival Chance</h2>
+    <div class="display-4">{{ "%.1f"|format(chances.survival_rate * 100) }}%</div>
+    <small class="text-muted">{{ chances.matches_count }} similar passengers found</small>
+    {% if chances.character_features %}<small>{{ chances.character_features }}</small>{% endif %}
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if db_stats %}
+  <div class="db-stats card mb-lg p-md">
+    <h3>📊 Database Summary</h3>
+    <div class="row">
+      <div class="col"><strong>Total:</strong> {{ db_stats.total_characters }}</div>
+      <div class="col"><strong>Avg Age:</strong> {{ db_stats.avg_age }}</div>
+    </div>
+    <div class="row">
+      <div class="col"><strong>Male:</strong> {{ db_stats.by_sex.M }}</div>
+      <div class="col"><strong>Female:</strong> {{ db_stats.by_sex.F }}</div>
+    </div>
+    <div class="row">
+      <div class="col">1st: {{ db_stats.by_pclass.1.count }}</div>
+      <div class="col">2nd: {{ db_stats.by_pclass.2.count }}</div>
+      <div class="col">3rd: {{ db_stats.by_pclass.3.count }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if similar_chars %}
+  <div class="similar-chars card mb-lg">
+    <h4>👥 Similar Characters ({{ similar_chars|length }})</h4>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Name</th><th>Age</th><th>SibSp</th><th>Parch</th></tr>
+        </thead>
+        <tbody>
+          {% for char in similar_chars %}
+          <tr><td>{{ char.id }}</td><td>{{ char.name }}</td><td>{{ char.age }}</td><td>{{ char.sibsp }}</td><td>{{ char.parch }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <form action="{{ url_for('add_character') }}" method="post" class="needs-validation">
+    <div class="row">
+      <div class="col-md-6">
+        <div class="form-group">
+          <label for="name">Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="name" name="name" required>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="form-group">
+          <label for="age">Age <span class="text-danger">*</span></label>
+          <input type="number" class="form-control" id="age" name="age" min="1" max="100" required>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-6">
+        <div class="form-group">
+          <label for="sibsp">Siblings/Spouses (SibSp)</label>
+          <input type="number" class="form-control" id="sibsp" name="sibsp" min="0" max="10" value="0">
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="form-group">
+          <label for="parch">Parents/Children (Parch)</label>
+          <input type="number" class="form-control" id="parch" name="parch" min="0" max="10" value="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-4">
+        <div class="form-group">
+          <label for="sex">Sex <span class="text-danger">*</span></label>
+          <select class="form-control" id="sex" name="sex" required>
+            <option value="M">Male</option>
+            <option value="F">Female</option>
+          </select>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="form-group">
+          <label for="pclass">Class <span class="text-danger">*</span></label>
+          <select class="form-control" id="pclass" name="pclass" required>
+            <option value="1">1st Class</option>
+            <option value="2">2nd Class</option>
+            <option value="3">3rd Class</option>
+          </select>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="form-group">
+          <label for="embarked">Embarked <span class="text-danger">*</span></label>
+          <select class="form-control" id="embarked" name="embarked" required>
+            <option value="S">Southampton (S)</option>
+            <option value="C">Cherbourg (C)</option>
+            <option value="Q">Queenstown (Q)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center">
+      <button type="submit" class="btn btn-primary btn-lg">🚀 Predict & Add Character</button>
+    </div>
+  </form>
+
+  <div class="text-center mt-lg">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary me-sm">← Home</a>
+    <a href="{{ url_for('character_stats') }}" class="btn btn-outline-primary">View Characters</a>
+  </div>
+</div>
+{% endblock %}

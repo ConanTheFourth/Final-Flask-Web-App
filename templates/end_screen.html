@@ -1,0 +1,44 @@
+{% extends "_base.html" %}
+
+{% block title %}Game Complete{% endblock %}
+
+{% block content %}
+<div class="card text-center">
+  <h1>🎮 Game Complete!</h1>
+  <h2>Your Score: <strong class="display-3">{{ score.correct }}/{{ score.correct + score.wrong }}</strong></h2>
+  
+  {% set accuracy = (score.correct / (score.correct + score.wrong * 1.0)) * 100 if (score.correct + score.wrong) > 0 else 0 %}
+  <div class="mb-lg">
+    <span class="badge bg-{{ 'success' if accuracy > 60 else 'warning' if accuracy > 40 else 'danger' }} display-5 p-lg">
+      {{ "%.1f"|format(accuracy) }}% Accuracy
+    </span>
+  </div>
+
+  <p class="lead text-muted mb-xl">
+    Great job! Want to save your score to the leaderboard or try again?
+  </p>
+
+  <form method="POST" action="{{ url_for('end_screen') }}" class="row g-3 justify-content-center mb-4">
+    <div class="col-md-4">
+      <input type="text" class="form-control" id="name" name="name" placeholder="Enter your name" maxlength="50" required>
+    </div>
+    <div class="col-md-auto">
+      <button type="submit" class="btn btn-success btn-lg">
+        🏆 Save Score
+      </button>
+    </div>
+  </form>
+
+  <div class="row g-3 justify-content-center">
+    <div class="col-md-auto">
+      <a href="{{ url_for('predict_survival') }}" class="btn btn-primary btn-lg">🔄 Play Again</a>
+    </div>
+    <div class="col-md-auto">
+      <a href="{{ url_for('leaderboard') }}" class="btn btn-outline-secondary btn-lg">👥 Leaderboard</a>
+    </div>
+    <div class="col-md-auto">
+      <a href="{{ url_for('index') }}" class="btn btn-secondary btn-lg">🏠 Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

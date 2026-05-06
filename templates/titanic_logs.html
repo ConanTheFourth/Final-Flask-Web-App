@@ -1,0 +1,71 @@
+{% extends "_base.html" %}
+
+{% block title %}Titanic Logs{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Titanic Passenger Logs</h1>
+  
+  {% macro sort_link(column, label) %}
+    {% set current_sort = 'PassengerId' %}
+    {% set current_order = 'asc' %}
+    {% if current_sort == column %}
+      {% set new_order = 'desc' %}
+    {% else %}
+      {% set new_order = 'asc' %}
+    {% endif %}
+    <a href="{{ url_for('titanic_logs', sort_by=column, order=new_order) }}" class="text-decoration-none">
+      {{ label }}
+      {% if current_sort == column %}
+        {% if current_order == 'asc' %} ▲{% else %} ▼{% endif %}
+      {% endif %}
+    </a>
+  {% endmacro %}
+
+  {% set columns = [
+      'PassengerId', 'Survived', 'Pclass', 'Name', 'Sex', 'Age',
+      'Siblings and Spouse', 'Parents and Children', 'Ticket', 'Fare', 'Cabin', 'Embarked'
+  ] %}
+
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+        <th>{{ sort_link('PassengerId', 'ID') }}</th>
+        <th>{{ sort_link('Survived', 'Survived') }}</th>
+        <th>{{ sort_link('Pclass', 'Class') }}</th>
+        <th>{{ sort_link('Name', 'Name') }}</th>
+        <th>{{ sort_link('Sex', 'Sex') }}</th>
+        <th>{{ sort_link('Age', 'Age') }}</th>
+        <th>{{ sort_link('Siblings and Spouse', 'Siblings/Spouse') }}</th>
+        <th>{{ sort_link('Parents and Children', 'Parents/Children') }}</th>
+        <th>{{ sort_link('Ticket', 'Ticket') }}</th>
+        <th>{{ sort_link('Fare', 'Fare') }}</th>
+        <th>{{ sort_link('Cabin', 'Cabin') }}</th>
+        <th>{{ sort_link('Embarked', 'Embarked') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in data %}
+        <tr>
+          {% for col in columns %}
+          <td>{{ row.get(col, '–') }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if not data %}
+  <div class="text-center py-lg text-muted">
+    <h2>No passengers match your filters</h2>
+    <p>Try <a href="{{ url_for('titanic_logs') }}">clearing filters</a> to see all passengers.</p>
+  </div>
+  {% endif %}
+
+  <div class="text-center mt-lg">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">← Back to Dashboard</a>
+  </div>
+</div>
+{% endblock %}
